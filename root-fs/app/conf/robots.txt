@@ -1,0 +1,6 @@
+# Default of the `bluespice/wiki` image, same as on https://en.wiki.bluespice.com/robots.txt
+# Replace it with a custom file (`WIKI_ROBOTS_TXT_FILE`, default `$WIKI_DATA_DIR/robots.txt`), e.g. mounted
+# from a config (Kubernetes: ConfigMap).
+User-agent: *
+Disallow:
+Crawl-delay: 5
