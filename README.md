@@ -212,7 +212,7 @@ The state of the updates (version of the last update, one-off scripts that alrea
 | `WIKI_PRE_INIT_SETTINGS_FILE`  | `$WIKI_DATA_DIR/pre-init-settings.php` | Custom settings, included before the settings of the codebase. Optional | Yes |
 | `WIKI_PROFILER_DIR`          | `$WIKI_DATA_DIR/logs` | Directory for profiles of the Excimer profiler, see "Profiling". Does not need to be persistent or shared | Yes |
 | `WIKI_PROTOCOL`              | `https`        | Protocol for the wiki                                | Yes      |
-| `WIKI_ROBOTS_TXT_FILE`       | `$WIKI_DATA_DIR/robots.txt` | Custom `robots.txt`. If it does not exist, the default of the image is used (allows everything, `Crawl-delay: 5`) | Yes |
+| `WIKI_ROBOTS_TXT_FILE`       | `$WIKI_DATA_DIR/robots.txt` | Custom `robots.txt`. If it does not exist, the default of the image is used: allows content pages, but not history, diffs, edit, special pages and service endpoints; blocks site copiers; `Crawl-delay: 5`. See `/app/conf/robots.txt` | Yes |
 | `WIKI_PROXY`                 | `null`         | IP address(es) of proxy server. Will fall back to `proxy` service of `bluespice-deploy` | Yes      |
 | `WIKI_SERVICE_TOKEN_AUTH_ALLOWED` | `null`    | CIDR range allowed to use service token authentication   | Yes      |
 | `WIKI_STATUSCHECK_ALLOWED`   | `null`         | IP or CIDR range for status check REST endpoint      | Yes      |

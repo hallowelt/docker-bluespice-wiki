@@ -9,6 +9,8 @@ fi
 # Custom `robots.txt` (e.g. mounted from a config), otherwise the default of the image
 if [[ ! -f "${WIKI_ROBOTS_TXT_FILE:-}" ]]; then
   export WIKI_ROBOTS_TXT_FILE=/app/conf/robots.txt
+  # The default is a template for the paths (`WIKI_BASE_PATH`, `WIKI_ARTICLE_PATH`)
+  substitutePlaceholders /app/conf/robots.txt
 fi
 substitutePlaceholders /app/conf/nginx_bluespice
 
