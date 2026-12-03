@@ -138,6 +138,7 @@ $GLOBALS['bsgESBackendPassword'] = trim( getenv( 'SEARCH_PASS' ) );
 
 // Static API token the `bluespice/statisticsdashboard` service uses to read the metrics
 $GLOBALS['bsgStatisticsApiKey'] = trim( getenv( 'INTERNAL_STATISTICS_API_KEY' ) );
+$GLOBALS['bsgStatisticsGrafanaDashboardBaseUrl'] = bsAssembleURL( 'WIKI_PROTOCOL', 'WIKI_HOST', 'WIKI_PORT', '/_statisticsdashboard/d-solo/BlueSpice/bluespice?orgId=1' ); 
 
 $GLOBALS['wgPDFCreatorOpenHtml2PdfServiceUrl'] = bsAssembleURL( 'PDF_PROTOCOL', 'PDF_HOST', 'PDF_PORT' );
 $GLOBALS['wgPDFCreatorOpenHtml2PdfServiceUrl'] .= '/Html2PDF/v1';
