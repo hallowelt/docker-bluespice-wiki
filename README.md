@@ -102,98 +102,98 @@ $wgSomething = 'value';                     // Silently ignored!
 
 ## ENV vars
 
-| Variable                                   | Default Value                     | Description                                                                                                                                                     | Optional |
-|--------------------------------------------|-----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|----------|
-| `AV_HOST`                                  | `antivirus`                       | Hostname of a `clamav` compatible service                                                                                                                       | Yes      |
-| `AV_PORT`                                  | `3310`                            | Port of a `clamav` compatible service                                                                                                                           | Yes      |
-| `CACHE_HOST`                               | `cache`                           | Hostname of a `bluespice/cache` compatible service *)                                                                                                           | Yes      |
-| `CACHE_PORT`                               | `11211`/`6379`                    | Port of a `bluespice/cache` compatible service. Default based on `CACHE_TYPE`                                                                                   | Yes      |
-| `CACHE_TYPE`                               | `memcached`                       | Type of cache to use (memcached or redis/valkey)                                                                                                                | Yes      |
-| `CHAT_HOST`                                | `chat`                            | Hostname of a `bluespice/chat` compatible service ****)                                                                                                         | Yes      |
-| `CHAT_PORT`                                | `3000`                            | Port of a `bluespice/chat` compatible service                                                                                                                   | Yes      |
-| `CHAT_PROTOCOL`                            | `http`                            | Protocol of a `bluespice/chat` compatible service                                                                                                               | Yes      |
-| `DB_HOST`                                  | `database`                        | Database host                                                                                                                                                   | Yes      |
-| `DB_NAME`                                  | `bluespice`                       | Database name                                                                                                                                                   | Yes      |
-| `DB_PASS`                                  | `null`                            | Database password                                                                                                                                               | No       |
-| `DB_PREFIX`                                | `''`                              | Database prefix **)                                                                                                                                             | Yes      |
-| `DB_ROOT_PASS`                             | ``                                | Database root password **)                                                                                                                                      | Yes      |
-| `DB_ROOT_USER`                             | `root`                            | Database root user                                                                                                                                              | Yes      |
-| `DB_SCHEMA`                                | `mediawiki`                       | Schema of the MediaWiki tables (`postgres` only)                                                                                                                | Yes      |
-| `DB_TYPE`                                  | `mysql`                           | Database type: `mysql` or `postgres`                                                                                                                            | Yes      |
-| `DB_USER`                                  | `bluespice`                       | Database user                                                                                                                                                   | Yes      |
-| `DB_PORT`                                  | `5432`                            | Database port (`postgres` only)                                                                                                                                 | Yes      |
-| `DB_SSL`                                   | `false`                           | Use SSL on database connection                                                                                                                                  | Yes      |
-| `DEV_WIKI_DEBUG`                           | `null`                            | Enable debug mode                                                                                                                                               | Yes      |
-| `DEV_WIKI_DEBUG_LOGCHANNELS`               | `null`                            | Debug log channels, comma separated                                                                                                                             | Yes      |
-| `DIAGRAM_HOST`                             | `$WIKI_HOST`                      | Hostname of a `bluespice/diagram` compatible service                                                                                                            | Yes      |
-| `DIAGRAM_PATH`                             | `/_diagram/`                      | Path of a `bluespice/diagram` compatible service                                                                                                                | Yes      |
-| `DIAGRAM_PORT`                             | `$WIKI_PORT`                      | Port of a `bluespice/diagram` compatible service                                                                                                                | Yes      |
-| `DIAGRAM_PROTOCOL`                         | `$WIKI_PROTOCOL`                  | Protocol of a `bluespice/diagram` compatible service                                                                                                            | Yes      |
-| `FILESTORE_HOST`                           | `-`                               | Hostname of a `bluespice/filestore` compatible service. `-` disables it                                                                                         | Yes      |
-| `FILESTORE_ACCESS_KEY`                     | `''`                              | Access key for `bluespice/filestore` compatible service                                                                                                         | No, if `FILESTORE_HOST` is set       |
-| `FILESTORE_SECRET_KEY`                     | `''`                              | Secret key for `bluespice/filestore` compatible service                                                                                                         | No, if `FILESTORE_HOST` is set       |
-| `FILESTORE_BUCKET_NAME`                    | `<wikiid>`                        | Bucket name for `bluespice/filestore` compatible service                                                                                                        | Yes      |
-| `FILESTORE_PORT`                           | `9000`                            | Port of a `bluespice/filestore` compatible service                                                                                                              | Yes      |
-| `FILESTORE_PROTOCOL`                       | `http`                            | Protocol of a `bluespice/filestore` compatible service                                                                                                          | Yes      |
-| `FILESTORE_REGION`                         | `eu-north-1`                      | AWS region for `bluespice/filestore` compatible service                                                                                                         | Yes      |
-| `FILESTORE_TOKEN`                          | `''`                              | Security token for `bluespice/filestore` compatible service                                                                                                     | Yes   |
-| `INTERNAL_CHAT_TOKEN`                      | `null`                            | Internal service token for `bluespice/chat`                                                                                                                     | No, if `CHAT_HOST` is set |
-| `INTERNAL_CHAT_WIKI_API_KEY`               | `null`                            | Service token (`ApiKey`) of `bluespice/chat` for the wiki APIs                                                                                                  | No, if `CHAT_HOST` is set |
-| `INTERNAL_SIMPLESAMLPHP_SESSION_API_TOKEN` | `null`                            | Token for SAML session API endpoint. Auto-generated during installation                                                                                         | No      |
-| `INTERNAL_WIKI_SECRETKEY`                  | `null`                            | Secret key for the wiki                                                                                                                                         | No       |
-| `INTERNAL_WIKI_TOKEN_AUTH_SALT`            | `null`                            | Salt for token-based service authentication                                                                                                                     | No       |
-| `INTERNAL_WIKI_UPGRADEKEY`                 | `null`                            | Upgrade key for the wiki                                                                                                                                        | No       |
-| `INTERNAL_WIRE_API_KEY`                    | `null`                            | API key for `bluespice/wire` service                                                                                                                            | No, if `WIRE_HOST` is set |
-| `JOBQUEUE_HOST`                            | `null`                            | Hostname of a `bluespice/jobqueue` compatible service. Only used with `INTERNAL_ENABLE_FARM_SHARED_JOBQUEUE=true` (then also by the job runner, `queue: redis`) | Yes      |
-| `JOBQUEUE_PORT`                            | `6379`                            | Port of a `bluespice/jobqueue` compatible service                                                                                                               | Yes      |
-| `MAX_UPLOAD_SIZE`                          | `1024m`                           | Max upload size for single file (Allowed: m or g)                                                                                                               | Yes      |
-| `METADATASTORE_PROTOCOL`                   | `http`                            | Protocol of a `bluespice/metadatastore` compatible service                                                                                                      | Yes      |
-| `METADATASTORE_HOST`                       | `metadatastore`                   | Hostname of a `bluespice/metadatastore` compatible service                                                                                                      | Yes      |
-| `METADATASTORE_PORT`                       | `3306`                            | Port of a `bluespice/metadatastore` compatible service                                                                                                          | Yes      |
-| `METADATASTORE_USER`                       | `null`                            | User of a `bluespice/metadatastore` compatible service                                                                                                          | Yes      |
-| `METADATASTORE_PASS`                       | `null`                            | Password of a `bluespice/metadatastore` compatible service                                                                                                      | No       |
-| `PARALLEL_RUNJOBS_SERVICE_LOGLEVEL`        | `$WIKI_LOG_LEVEL`                 | Log level of the job runner (`parallel-runjobs-service`): debug/info/notice/warn/error                                                                          | Yes |
-| `PDF_HOST`                                 | `pdf`                             | Hostname of a `bluespice/pdf` compatible service                                                                                                                | Yes      |
-| `PDF_PORT`                                 | `8080`                            | Port of a `bluespice/pdf` compatible service                                                                                                                    | Yes      |
-| `PDF_PROTOCOL`                             | `http`                            | Protocol of a `bluespice/pdf` compatible service                                                                                                                | Yes      |
-| `SAML_LOG_LEVEL`                           | `$WIKI_LOG_LEVEL`                 | Log level for SAML operations.                                                                                                                                  | Yes      |
-| `SAML_SESSION_API_ALLOWED`                 | `''`                              | Additional allowed CIDR range for SAML session API endpoint beside `127.0.0.1/32`                                                                               | Yes      |
-| `SEARCH_HOST`                              | `search`                          | Hostname of a `bluespice/search` compatible service                                                                                                             | Yes      |
-| `SEARCH_PASS`                              | ``                                | Password of a `bluespice/search` compatible service                                                                                                             | Yes      |
-| `SEARCH_PORT`                              | `9200`                            | Port of a `bluespice/search` compatible service                                                                                                                 | Yes      |
-| `SEARCH_PROTOCOL`                          | `http`                            | Protocol of a `bluespice/search` compatible service                                                                                                             | Yes      |
-| `SEARCH_USER`                              | ``                                | User of a `bluespice/search` compatible service                                                                                                                 | Yes      |
-| `SMTP_HOST`                                | `null`                            | SMTP host                                                                                                                                                       | Yes      |
-| `SMTP_IDHOST`                              | `null`                            | SMTP ID host                                                                                                                                                    | Yes      |
-| `SMTP_PASS`                                | `null`                            | SMTP password                                                                                                                                                   | Yes      |
-| `SMTP_PORT`                                | `25`                              | SMTP port                                                                                                                                                       | Yes      |
-| `SMTP_USER`                                | `null`                            | SMTP username                                                                                                                                                   | Yes      |
-| `TZ`                                       | `UTC`                             | Timezone for BlueSpice and container system time                                                                                                                | Yes      |
-| `WIKI_BASE_PATH`                           | `''`                              | Base path for the wiki. Must be aligned with proxy                                                                                                              | Yes      |
-| `WIKI_ARTICE_PATH`                         | `wiki`                            | Definition of $wgArticlePath for pretty URLs ***)                                                                                                               | Yes      |
-| `FARM_DEFAULT_INSTANCE`                    | `''`                              | Farm instance to redirect to by default ***)                                                                                                                    | Yes      |
-| `WIKI_EMERGENCYCONTACT`                    | `''`                              | Emergency contact email                                                                                                                                         | No       |
-| `WIKI_FARM_DB_PREFIX`                      | `sfr_`                            | Database name prefix for wiki farm instances **)                                                                                                                | Yes      |
-| `WIKI_FARM_USE_SHARED_DB`                  | `null`                            | Store wiki farm instances in `DB_NAME` **)                                                                                                                      | Yes      |
-| `WIKI_HOST`                                | `localhost`                       | Host for the wiki                                                                                                                                               | Yes      |
-| `WIKI_INITIAL_ADMIN_PASS`                  | `null`                            | Initial admin password. Uses random, if not set                                                                                                                 | Yes      |
-| `WIKI_INITIAL_ADMIN_USER`                  | `Admin`                           | Admin user name use during initial installation                                                                                                                 | Yes      |
-| `WIKI_JWT_PRIVATE_KEY_FILE`                | `/data/bluespice/jwt_private.key` | Path to the RSA private key for signing JWTs (e.g. Extension:WOPI)                                                                                              | Yes |
-| `WIKI_LANG`                                | `en`                              | Language code for the wiki                                                                                                                                      | Yes      |
-| `WIKI_LOG_LEVEL`                           | `error`                           | Set php and Nginx log level (error/warn/debug)                                                                                                                  | Yes      |
-| `WIKI_NAME`                                | `BlueSpice`                       | Name of the wiki                                                                                                                                                | Yes      |
-| `WIKI_OAUTH2_PRIVATE_KEY_FILE`             | `null`                            | Path to OAuth2 private key file                                                                                                                                 | Yes      |
-| `WIKI_OAUTH2_PUBLIC_KEY_FILE`              | `null`                            | Path to OAuth2 public key file                                                                                                                                  | Yes      |
-| `WIKI_PASSWORDSENDER`                      | `no-reply@$WIKI_HOST`             | Password sender email                                                                                                                                           | Yes      |
-| `WIKI_PORT`                                | `443`                             | Port for the wiki                                                                                                                                               | Yes      |
-| `WIKI_PROTOCOL`                            | `https`                           | Protocol for the wiki                                                                                                                                           | Yes      |
-| `WIKI_PROXY`                               | `null`                            | IP address(es) of proxy server. Will fall back to `proxy` service of `bluespice-deploy`                                                                         | Yes      |
-| `WIKI_SERVICE_TOKEN_AUTH_ALLOWED`          | `null`                            | CIDR range allowed to use service token authentication                                                                                                          | Yes      |
-| `WIKI_STATUSCHECK_ALLOWED`                 | `null`                            | IP or CIDR range for status check REST endpoint                                                                                                                 | Yes      |
-| `WIKI_SUBSCRIPTION_KEY`                    | `null`                            | Sets the user limit of the PRO, SKY and SAPPHIRE editions. Overrides in-app config. GLACIER has a fixed limit of 10 users                                       | Yes      |
-| `WIRE_HOST`                                | `wire`                            | Hostname of a `bluespice/wire` compatible service                                                                                                               | Yes      |
-| `WIRE_PORT`                                | `3333`                            | Port of a `bluespice/wire` compatible service                                                                                                                   | Yes      |
-| `WIRE_PROTOCOL`                            | `http`                            | Protocol of a `bluespice/wire` compatible service                                                                                                               | Yes      |
+| Variable                     | Default Value  | Description                                          | Optional |
+|------------------------------|----------------|------------------------------------------------------|----------|
+| `AV_HOST`                    | `antivirus`    | Hostname of a `clamav` compatible service            | Yes      |
+| `AV_PORT`                    | `3310`         | Port of a `clamav` compatible service                | Yes      |
+| `CACHE_HOST`                 | `cache`        | Hostname of a `bluespice/cache` compatible service *)| Yes      |
+| `CACHE_PORT`                 | `11211`/`6379` | Port of a `bluespice/cache` compatible service. Default based on `CACHE_TYPE` | Yes      |
+| `CACHE_TYPE`                 | `memcached`    | Type of cache to use (memcached or redis/valkey)    | Yes      |
+| `CHAT_HOST`                  | `chat`         | Hostname of a `bluespice/chat` compatible service ****)| Yes      |
+| `CHAT_PORT`                  | `3000`         | Port of a `bluespice/chat` compatible service        | Yes      |
+| `CHAT_PROTOCOL`              | `http`         | Protocol of a `bluespice/chat` compatible service    | Yes      |
+| `DB_HOST`                    | `database`     | Database host                                        | Yes      |
+| `DB_NAME`                    | `bluespice`    | Database name                                        | Yes      |
+| `DB_PASS`                    | `null`         | Database password                                    | No       |
+| `DB_PREFIX`                  | `''`           | Database prefix **)                                  | Yes      |
+| `DB_ROOT_PASS`               | ``             | Database root password **)                           | Yes      |
+| `DB_ROOT_USER`               | `root`         | Database root user                                   | Yes      |
+| `DB_SCHEMA`                  | `mediawiki`    | Schema of the MediaWiki tables (`postgres` only)     | Yes      |
+| `DB_TYPE`                    | `mysql`        | Database type: `mysql` or `postgres`                 | Yes      |
+| `DB_USER`                    | `bluespice`    | Database user                                        | Yes      |
+| `DB_PORT`                    | `5432`         | Database port (`postgres` )                          | Yes      |
+| `DB_SSL`                     | `false`        | Use SSL on database connection                       | Yes      |
+| `DEV_WIKI_DEBUG`             | `null`         | Enable debug mode                                    | Yes      |
+| `DEV_WIKI_DEBUG_LOGCHANNELS` | `null`         | Debug log channels, comma separated                  | Yes      |
+| `DIAGRAM_HOST`               | `$WIKI_HOST`   | Hostname of a `bluespice/diagram` compatible service | Yes      |
+| `DIAGRAM_PATH`               | `/_diagram/`   | Path of a `bluespice/diagram` compatible service     | Yes      |
+| `DIAGRAM_PORT`               | `$WIKI_PORT`   | Port of a `bluespice/diagram` compatible service     | Yes      |
+| `DIAGRAM_PROTOCOL`           | `$WIKI_PROTOCOL`| Protocol of a `bluespice/diagram` compatible service| Yes      |
+| `FILESTORE_HOST`            | `-`            | Hostname of a `bluespice/filestore` compatible service. `-` disables it | Yes      |
+| `FILESTORE_ACCESS_KEY`      | `''`         | Access key for `bluespice/filestore` compatible service | No, if `FILESTORE_HOST` is set       |
+| `FILESTORE_SECRET_KEY`    | `''`         | Secret key for `bluespice/filestore` compatible service | No, if `FILESTORE_HOST` is set       |
+| `FILESTORE_BUCKET_NAME`    | `<wikiid>`         | Bucket name for `bluespice/filestore` compatible service | Yes      |
+| `FILESTORE_PORT`           | `9000`             | Port of a `bluespice/filestore` compatible service       | Yes      |
+| `FILESTORE_PROTOCOL`       | `http`             | Protocol of a `bluespice/filestore` compatible service   | Yes      |
+| `FILESTORE_REGION`         | `eu-north-1`        | AWS region for `bluespice/filestore` compatible service  | Yes      |
+| `FILESTORE_TOKEN`          | `''`               | Security token for `bluespice/filestore` compatible service | Yes   |
+| `INTERNAL_CHAT_TOKEN`        | `null`         | Internal service token for `bluespice/chat`              | No, if `CHAT_HOST` is set |
+| `INTERNAL_CHAT_WIKI_API_KEY` | `null`     | Service token (`ApiKey`) of `bluespice/chat` for the wiki APIs | No, if `CHAT_HOST` is set |
+| `INTERNAL_SIMPLESAMLPHP_SESSION_API_TOKEN`| `null`         | Token for SAML session API endpoint. Auto-generated during installation | No      |
+| `INTERNAL_WIKI_SECRETKEY`    | `null`         | Secret key for the wiki                              | No       |
+| `INTERNAL_WIKI_TOKEN_AUTH_SALT` | `null`      | Salt for token-based service authentication              | No       |
+| `INTERNAL_WIKI_UPGRADEKEY`   | `null`         | Upgrade key for the wiki                                 | No       |
+| `INTERNAL_WIRE_API_KEY`      | `null`         | API key for `bluespice/wire` service                     | No, if `WIRE_HOST` is set |
+| `JOBQUEUE_HOST`              | `null`         | Hostname of a `bluespice/jobqueue` compatible service. Only used with `INTERNAL_ENABLE_FARM_SHARED_JOBQUEUE=true` (then also by the job runner, `queue: redis`) | Yes      |
+| `JOBQUEUE_PORT`              | `6379`         | Port of a `bluespice/jobqueue` compatible service          | Yes      |
+| `MAX_UPLOAD_SIZE`            | `1024m`        | Max upload size for single file (Allowed: m or g)    | Yes      |
+| `METADATASTORE_PROTOCOL`     | `http`         | Protocol of a `bluespice/metadatastore` compatible service      | Yes      |
+| `METADATASTORE_HOST`         | `metadatastore`| Hostname of a `bluespice/metadatastore` compatible service      | Yes      |
+| `METADATASTORE_PORT`         | `3306`         | Port of a `bluespice/metadatastore` compatible service          | Yes      |
+| `METADATASTORE_USER`         | `null`         | User of a `bluespice/metadatastore` compatible service          | Yes      |
+| `METADATASTORE_PASS`         | `null`         | Password of a `bluespice/metadatastore` compatible service      | No       |
+| `PARALLEL_RUNJOBS_SERVICE_LOGLEVEL` | `$WIKI_LOG_LEVEL` | Log level of the job runner (`parallel-runjobs-service`): debug/info/notice/warn/error | Yes |
+| `PDF_HOST`                   | `pdf`          | Hostname of a `bluespice/pdf` compatible service     | Yes      |
+| `PDF_PORT`                   | `8080`         | Port of a `bluespice/pdf` compatible service         | Yes      |
+| `PDF_PROTOCOL`               | `http`         | Protocol of a `bluespice/pdf` compatible service     | Yes      |
+| `SAML_LOG_LEVEL`             | `$WIKI_LOG_LEVEL` | Log level for SAML operations.                    | Yes      |
+| `SAML_SESSION_API_ALLOWED`   | `''`           | Additional allowed CIDR range for SAML session API endpoint beside `127.0.0.1/32` | Yes      |
+| `SEARCH_HOST`                | `search`       | Hostname of a `bluespice/search` compatible service  | Yes      |
+| `SEARCH_PASS`                | ``             | Password of a `bluespice/search` compatible service  | Yes      |
+| `SEARCH_PORT`                | `9200`         | Port of a `bluespice/search` compatible service      | Yes      |
+| `SEARCH_PROTOCOL`            | `http`         | Protocol of a `bluespice/search` compatible service  | Yes      |
+| `SEARCH_USER`                | ``             | User of a `bluespice/search` compatible service      | Yes      |
+| `SMTP_HOST`                  | `null`         | SMTP host                                            | Yes      |
+| `SMTP_IDHOST`                | `null`         | SMTP ID host                                         | Yes      |
+| `SMTP_PASS`                  | `null`         | SMTP password                                        | Yes      |
+| `SMTP_PORT`                  | `25`           | SMTP port                                            | Yes      |
+| `SMTP_USER`                  | `null`         | SMTP username                                        | Yes      |
+| `TZ`                         | `UTC`          | Timezone for BlueSpice and container system time     | Yes      |
+| `WIKI_BASE_PATH`             | `''`           | Base path for the wiki. Must be aligned with proxy   | Yes      |
+| `WIKI_ARTICE_PATH`           | `wiki`         | Definition of $wgArticlePath for pretty URLs ***)    | Yes      |
+| `FARM_DEFAULT_INSTANCE`      | `''`           | Farm instance to redirect to by default ***)         | Yes      |
+| `WIKI_EMERGENCYCONTACT`      | `''`           | Emergency contact email                              | No       |
+| `WIKI_FARM_DB_PREFIX`        | `sfr_`         | Database name prefix for wiki farm instances **)     | Yes      |
+| `WIKI_FARM_USE_SHARED_DB`    | `null`         | Store wiki farm instances in `DB_NAME` **)           | Yes      |
+| `WIKI_HOST`                  | `localhost`    | Host for the wiki                                    | Yes      |
+| `WIKI_INITIAL_ADMIN_PASS`    | `null`         | Initial admin password. Uses random, if not set      | Yes      |
+| `WIKI_INITIAL_ADMIN_USER`    | `Admin`        | Admin user name use during initial installation      | Yes      |
+| `WIKI_JWT_PRIVATE_KEY_FILE`  | `/data/bluespice/jwt_private.key` | Path to the RSA private key for signing JWTs (e.g. Extension:WOPI) | Yes |
+| `WIKI_LANG`                  | `en`           | Language code for the wiki                           | Yes      |
+| `WIKI_LOG_LEVEL`             | `error`        | Set php and Nginx log level (error/warn/debug)       | Yes      |
+| `WIKI_NAME`                  | `BlueSpice`    | Name of the wiki                                         | Yes      |
+| `WIKI_OAUTH2_PRIVATE_KEY_FILE` | `null`       | Path to OAuth2 private key file                          | Yes      |
+| `WIKI_OAUTH2_PUBLIC_KEY_FILE`  | `null`       | Path to OAuth2 public key file                           | Yes      |
+| `WIKI_PASSWORDSENDER`        | `no-reply@$WIKI_HOST` | Password sender email                         | Yes      |
+| `WIKI_PORT`                  | `443`          | Port for the wiki                                    | Yes      |
+| `WIKI_PROTOCOL`              | `https`        | Protocol for the wiki                                | Yes      |
+| `WIKI_PROXY`                 | `null`         | IP address(es) of proxy server. Will fall back to `proxy` service of `bluespice-deploy` | Yes      |
+| `WIKI_SERVICE_TOKEN_AUTH_ALLOWED` | `null`    | CIDR range allowed to use service token authentication   | Yes      |
+| `WIKI_STATUSCHECK_ALLOWED`   | `null`         | IP or CIDR range for status check REST endpoint      | Yes      |
+| `WIKI_SUBSCRIPTION_KEY`      | `null`         | Sets the user limit of the PRO, SKY and SAPPHIRE editions. Overrides in-app config. GLACIER has a fixed limit of 10 users | Yes      |
+| `WIRE_HOST`                  | `wire`         | Hostname of a `bluespice/wire` compatible service    | Yes      |
+| `WIRE_PORT`                  | `3333`         | Port of a `bluespice/wire` compatible service        | Yes      |
+| `WIRE_PROTOCOL`              | `http`         | Protocol of a `bluespice/wire` compatible service    | Yes      |
 
 *) External cache can be disabled by setting `-` as `CACHE_HOST`.
 
