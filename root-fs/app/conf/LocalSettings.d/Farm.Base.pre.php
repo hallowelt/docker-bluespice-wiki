@@ -13,9 +13,7 @@ $GLOBALS['wgWikiFarmConfig_useSharedDB'] = getenv( 'WIKI_FARM_USE_SHARED_DB' ) ?
 if ( $GLOBALS['wgDBtype'] === 'postgres' ) {
 	// When using postgres, force usage of shared DB
 	$GLOBALS['wgWikiFarmConfig_useSharedDB'] = true;
-	if ( $GLOBALS['wgWikiFarmConfig_useSharedDB'] ) {
-		$GLOBALS['wgSharedSchema'] = $GLOBALS['wgDBmwschema'];
-	}
+	$GLOBALS['wgSharedSchema'] = $GLOBALS['wgDBmwschema'];
 }
 $GLOBALS['wgWikiFarmConfig_basePath'] = trim( getenv( 'WIKI_BASE_PATH' ) );
 $GLOBALS['wgWikiFarmConfig_initialAdminUser'] = trim( getenv( 'WIKI_INITIAL_ADMIN_USER' ) ?: 'Admin' );
