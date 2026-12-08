@@ -172,7 +172,6 @@ $wgSomething = 'value';                     // Silently ignored!
 | `SMTP_PORT`                  | `25`           | SMTP port                                            | Yes      |
 | `SMTP_USER`                  | `null`         | SMTP username                                        | Yes      |
 | `TZ`                         | `UTC`          | Timezone for BlueSpice and container system time     | Yes      |
-| `WEB_ROLE`                   | `all`          | Role of a web container: `all`, `main`, `api` or `media`. See "Web roles" | Yes |
 | `WIKI_BASE_PATH`             | `''`           | Base path for the wiki. Must be aligned with proxy   | Yes      |
 | `WIKI_ARTICE_PATH`           | `wiki`         | Definition of $wgArticlePath for pretty URLs ***)    | Yes      |
 | `FARM_DEFAULT_INSTANCE`      | `''`           | Farm instance to redirect to by default ***)         | Yes      |
@@ -210,7 +209,8 @@ $wgSomething = 'value';                     // Silently ignored!
 ## Web roles
 
 For large setups, the web container can be run as several deployments with different roles, e.g.
-`wiki-web-main`, `wiki-web-api` and `wiki-web-media`. All roles use the same image, the role is set by `WEB_ROLE`.
+`wiki-web-main`, `wiki-web-api` and `wiki-web-media`. All roles use the same image, the role is set by the command:
+`start-web [--all|--main|--api|--media]`. Without a role, `start-web` runs as `--all`.
 
 Each web container runs four PHP-FPM pools. nginx passes the requests to the pools based on the entry point:
 
@@ -224,12 +224,12 @@ Each web container runs four PHP-FPM pools. nginx passes the requests to the poo
 The role defines which pools get the workers. As every role runs all pools and the same nginx config, a request
 routed to the "wrong" role still works, it is just served by a small pool. The defaults (`pm`/`max_children`/timeout in seconds):
 
-| `WEB_ROLE`      | `main`            | `api`             | `media`           | `long`            |
+| Role            | `main`            | `api`             | `media`           | `long`            |
 |-----------------|-------------------|-------------------|-------------------|-------------------|
-| `all` (default) | `dynamic`/48/300  | `dynamic`/32/300  | `dynamic`/32/600  | `ondemand`/16/600 |
-| `main`          | `dynamic`/96/300  | `ondemand`/4/300  | `ondemand`/4/600  | `ondemand`/16/600 |
-| `api`           | `ondemand`/4/300  | `dynamic`/96/300  | `ondemand`/4/600  | `ondemand`/16/600 |
-| `media`         | `ondemand`/4/300  | `ondemand`/4/300  | `dynamic`/96/600  | `ondemand`/16/600 |
+| `--all` (default) | `dynamic`/48/300  | `dynamic`/32/300  | `dynamic`/32/600  | `ondemand`/16/600 |
+| `--main`        | `dynamic`/96/300  | `ondemand`/4/300  | `ondemand`/4/600  | `ondemand`/16/600 |
+| `--api`         | `ondemand`/4/300  | `dynamic`/96/300  | `ondemand`/4/600  | `ondemand`/16/600 |
+| `--media`       | `ondemand`/4/300  | `ondemand`/4/300  | `dynamic`/96/600  | `ondemand`/16/600 |
 
 Each value can be overridden with `FPM_<POOL>_PM`, `FPM_<POOL>_MAX_CHILDREN` and `FPM_<POOL>_TIMEOUT`, e.g.
 `FPM_MAIN_MAX_CHILDREN=64`. With `pm = dynamic`, `max_children` must be at least 4. Size `max_children` based on the

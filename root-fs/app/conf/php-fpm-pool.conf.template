@@ -1,7 +1,7 @@
 ; Template for the PHP-FPM pools `main`, `api`, `media` and `long` (see README, "Web roles").
 ; `start-web` renders one file per pool into `/app/conf/php-fpm.d/`: `__POOL__`/`__POOL_UC__` are replaced
 ; with the pool name, then the `###FPM_*###` placeholders with the values of the ENV vars. `start-web`
-; sets their defaults based on `WEB_ROLE`.
+; sets their defaults based on the role (`start-web [--all|--main|--api|--media]`).
 [__POOL__]
 user = nginx
 group = nginx

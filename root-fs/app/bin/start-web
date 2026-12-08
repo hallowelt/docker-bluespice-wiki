@@ -19,18 +19,19 @@ case "${WIKI_LOG_LEVEL}" in
     ;;
 esac
 
-# Web roles, see README "Web roles". Every role runs all PHP-FPM pools and the same nginx config,
-# so misrouted requests still work. The role only defines which pools get the workers
-WEB_ROLE="${WEB_ROLE:-all}"
-case "${WEB_ROLE}" in
-  all|main|api|media)
+# Roles (`start-web [--all|--main|--api|--media]`, default `--all`), see README "Web roles". Every role runs all
+# PHP-FPM pools and the same nginx config, so misrouted requests still work. The role only defines which pools get
+# the workers
+case "${1:---all}" in
+  --all|--main|--api|--media)
+    webRole="${1:---all}"
+    webRole="${webRole#--}"
     ;;
   *)
-    echo "⚠️  WARNING: WEB_ROLE='${WEB_ROLE}' is not supported, using 'all'. Allowed: all, main, api, media" >&2
-    WEB_ROLE="all"
+    echo "ERROR: Unknown role '${1}', use one of --all, --main, --api, --media" >&2
+    exit 1
     ;;
 esac
-export WEB_ROLE
 
 # Usage: setPoolDefaults <pool> <pm> <max_children> <timeout in s>
 # Exports `FPM_<POOL>_PM`, `FPM_<POOL>_MAX_CHILDREN` and `FPM_<POOL>_TIMEOUT`, unless already set
@@ -46,7 +47,7 @@ setPoolDefaults() {
 }
 
 # Pool `long`: Long running requests (WebDAV, synchronous PDF export), exists in every role
-case "${WEB_ROLE}" in
+case "${webRole}" in
   all)
     setPoolDefaults main dynamic 48 300
     setPoolDefaults api dynamic 32 300
@@ -95,7 +96,7 @@ echo ""
 echo "#############################################"
 echo "🌐 Starting WebFrontend"
 echo "URL: ${WIKI_PROTOCOL}://${WIKI_HOST}:${WIKI_PORT}${WIKI_BASE_PATH}"
-echo "Role: ${WEB_ROLE}"
+echo "Role: ${webRole}"
 
 echo "" > /tmp/healthcheck
 echo "php-fpm" >> /tmp/healthcheck # Process name is `php-fpm`, not `php-fpm8.5`
