@@ -109,11 +109,40 @@ The role of a container is selected by its command. All roles use the same image
 | `start-installer`        | once       | Installs the wiki, if the database does not exist yet (including the updates). Exits afterwards |
 | `start-updater`          | once       | Runs the updates (database schema, `preupdate.d`/`postupdate.d` scripts), if the version of the image changed. Exits afterwards |
 | `start-web`              | permanent  | Serves the wiki (`nginx` + `php-fpm`) on port `9090` |
-| `start-task --runAll`    | permanent  | Runs the job runner and the process runner (`--runJobs`, `--runProcessRunner` for only one of them) |
+| `start-task <mode>`      | permanent  | Runs the job runner and/or the process runner, see "Task modes" |
 
 `start-installer` and `start-updater` must have finished before `start-web` and `start-task` are started, e.g. by
 `depends_on` with `condition: service_completed_successfully` (Docker Compose), or as Job / init container
 (Kubernetes). Since 6.0, `start-task` does not run the updates anymore.
+
+### Task modes
+
+| Mode                          | Job runner | Process runner | Containers per stack |
+|-------------------------------|------------|----------------|----------------------|
+| `--all` (alias: `--runAll`)   | Yes        | Yes            | One, unless both queues use Redis/Valkey (see below) |
+| `--jobrunner`                 | Yes        | No             | Any number with the Redis/Valkey job queue, otherwise one |
+| `--processrunner`             | No         | Yes            | Any number with the Redis/Valkey process queue, otherwise one |
+| `--runJobs` (deprecated)      | Yes        | No             | Alias of `--jobrunner` |
+| `--runProcessRunner` (deprecated) | No     | Yes            | Alias of `--processrunner` |
+
+Large setups run separate deployments, e.g. `wiki-task-jobs` (`--jobrunner`) and `wiki-task-processes`
+(`--processrunner`), as they have different needs:
+
+- **Job runner** (`parallel-runjobs-service`): Many short MediaWiki jobs. Runs up to
+  `PARALLEL_RUNJOBS_SERVICE_MAXPARALLEL` `runJobs.php` processes in parallel (each up to `memory_limit`, `512M`), size
+  the memory of the container accordingly. Scales with CPU. A runner skips farm instances that are processed by another
+  runner, so the backlog of a single instance is not processed faster by more runners.
+- **Process runner** (`processRunner.php`): Few long-running processes (e.g. exports, imports, creating farm instances)
+  and wikicron. Executes **one process at a time**, so more processes in parallel need more containers. Scales with the
+  length of the process queue, not with CPU.
+
+Several containers of a mode are only safe with a Redis/Valkey queue. `start-task` prints a notice otherwise:
+
+- Job queue: `INTERNAL_ENABLE_FARM=true`, `INTERNAL_ENABLE_FARM_SHARED_JOBQUEUE=true` and `JOBQUEUE_HOST` set. With the
+  database job queue, all job runners process the same instances
+- Process queue: `INTERNAL_ENABLE_FARM=true` and `CACHE_TYPE=redis`/`valkey` (uses `CACHE_HOST`, not
+  `JOBQUEUE_HOST`). With the database process queue, two process runners may execute the same process, see
+  [processmanager#23](https://github.com/hallowelt/mwstake-mediawiki-component-processmanager/issues/23)
 
 The state of the updates (version of the last update, one-off scripts that already ran) is stored in the database
 (table `updatelog`, see `update-state`), so it does not depend on `/data`. The state of older versions
@@ -171,6 +200,10 @@ The state of the updates (version of the last update, one-off scripts that alrea
 | `METADATASTORE_PORT`         | `3306`         | Port of a `bluespice/metadatastore` compatible service          | Yes      |
 | `METADATASTORE_USER`         | `null`         | User of a `bluespice/metadatastore` compatible service          | Yes      |
 | `METADATASTORE_PASS`         | `null`         | Password of a `bluespice/metadatastore` compatible service      | No       |
+| `PARALLEL_RUNJOBS_SERVICE_COOLDOWN` | `5`  | Pause (seconds) of the job runner between two `runJobs.php` runs | Yes |
+| `PARALLEL_RUNJOBS_SERVICE_MAXJOBS` | `100`  | Max. number of jobs of one `runJobs.php` run (per instance and cycle) | Yes |
+| `PARALLEL_RUNJOBS_SERVICE_MAXPARALLEL` | `10` | Max. number of parallel `runJobs.php` processes per task container | Yes |
+| `PARALLEL_RUNJOBS_SERVICE_MAXTIME` | `30`   | Max. runtime (seconds) of one `runJobs.php` run | Yes |
 | `PARALLEL_RUNJOBS_SERVICE_LOGLEVEL` | `$WIKI_LOG_LEVEL` | Log level of the job runner (`parallel-runjobs-service`): debug/info/notice/warn/error | Yes |
 | `PDF_HOST`                   | `pdf`          | Hostname of a `bluespice/pdf` compatible service     | Yes      |
 | `PDF_PORT`                   | `8080`         | Port of a `bluespice/pdf` compatible service         | Yes      |

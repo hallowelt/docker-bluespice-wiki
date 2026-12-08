@@ -19,8 +19,15 @@ database:
     dbuser: "###DB_USER###"
     dbpassword: "###DB_PASS###"
     dbprefix: "###DB_PREFIX###"
+# Defaults of `runjobs` and `farm.maxparallel` match the previous behavior (defaults of the service, `cooldown: 5`)
 runjobs:
-    cooldown: 5
+    # Max. runtime (seconds) and max. number of jobs of one `runJobs.php` run (per instance and cycle)
+    maxtime: ###PARALLEL_RUNJOBS_SERVICE_MAXTIME|30###
+    maxjobs: ###PARALLEL_RUNJOBS_SERVICE_MAXJOBS|100###
+    # Pause (seconds) between the runs
+    cooldown: ###PARALLEL_RUNJOBS_SERVICE_COOLDOWN|5###
 farm:
+    # Max. number of parallel `runJobs.php` processes of this container
+    maxparallel: ###PARALLEL_RUNJOBS_SERVICE_MAXPARALLEL|10###
     include-instances: []
     exclude-instances: []
