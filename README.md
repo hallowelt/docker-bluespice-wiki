@@ -233,8 +233,10 @@ routed to the "wrong" role still works, it is just served by a small pool. The d
 
 Each value can be overridden with `FPM_<POOL>_PM`, `FPM_<POOL>_MAX_CHILDREN` and `FPM_<POOL>_TIMEOUT`, e.g.
 `FPM_MAIN_MAX_CHILDREN=64`. With `pm = dynamic`, `max_children` must be at least 4. Size `max_children` based on the
-memory limit of the container (`memory_limit` is `512M`). `media` has a longer timeout, as nginx does not buffer
-responses (`fastcgi_buffering off`), so a download keeps its PHP worker busy until the client has received the file.
+memory limit of the container (`memory_limit` is `512M`). nginx buffers the responses of PHP-FPM, so a worker is
+free as soon as it has handed over the response. Only responses larger than `fastcgi_max_temp_file_size` (`64m`,
+e.g. big files via `img_auth.php`) keep their PHP worker busy until the client has received the rest. Therefore
+`media` has a longer timeout, also for rendering thumbnails of large files.
 The `long` pool exists in every role, as the synchronous PDF export is served by `rest.php` (`api` role) and WebDAV
 by the `main` role.
 
