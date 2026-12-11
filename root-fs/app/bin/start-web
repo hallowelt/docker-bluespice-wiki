@@ -1,6 +1,67 @@
 #!/bin/bash
 
 source /app/bin/init-php-error-reporting
+
+# Roles (`start-web [--all|--main|--api|--media]`, default `--all`), see README "Web roles". Every role runs all
+# PHP-FPM pools and the same nginx config, so misrouted requests still work. The role only defines which pools get
+# the workers
+case "${1:---all}" in
+  --all|--main|--api|--media)
+    webRole="${1:---all}"
+    webRole="${webRole#--}"
+    ;;
+  *)
+    echo "ERROR: Unknown role '${1}', use one of --all, --main, --api, --media" >&2
+    exit 1
+    ;;
+esac
+
+# Usage: setPoolDefaults <pool> <pm> <max_children> <timeout in s>
+# Exports `FPM_<POOL>_PM`, `FPM_<POOL>_MAX_CHILDREN` and `FPM_<POOL>_TIMEOUT`, unless already set
+setPoolDefaults() {
+  local pool="${1^^}"
+  local setting var
+  for setting in "PM:$2" "MAX_CHILDREN:$3" "TIMEOUT:$4"; do
+    var="FPM_${pool}_${setting%%:*}"
+    if [[ -z "${!var:-}" ]]; then
+      export "${var}=${setting#*:}"
+    fi
+  done
+}
+
+# Pool `long`: Long running requests (WebDAV, synchronous PDF export), exists in every role
+case "${webRole}" in
+  all)
+    setPoolDefaults main dynamic 48 300
+    setPoolDefaults api dynamic 32 300
+    setPoolDefaults media dynamic 32 600
+    ;;
+  main)
+    setPoolDefaults main dynamic 96 300
+    setPoolDefaults api ondemand 4 300
+    setPoolDefaults media ondemand 4 600
+    ;;
+  api)
+    setPoolDefaults main ondemand 4 300
+    setPoolDefaults api dynamic 96 300
+    setPoolDefaults media ondemand 4 600
+    ;;
+  media)
+    setPoolDefaults main ondemand 4 300
+    setPoolDefaults api ondemand 4 300
+    setPoolDefaults media dynamic 96 600
+    ;;
+esac
+setPoolDefaults long ondemand 16 600
+
+mkdir -p /app/conf/php-fpm.d
+rm -f /app/conf/php-fpm.d/*.conf
+for pool in main api media long; do
+  sed -e "s/__POOL_UC__/${pool^^}/g" -e "s/__POOL__/${pool}/g" \
+    /app/conf/php-fpm-pool.conf.template > "/app/conf/php-fpm.d/${pool}.conf"
+  substitutePlaceholders "/app/conf/php-fpm.d/${pool}.conf"
+done
+
 if [[ -n "${FARM_DEFAULT_INSTANCE}" ]]; then
   export WIKI_RETURN_PATH="${FARM_DEFAULT_INSTANCE}"
 else
@@ -23,6 +84,7 @@ echo ""
 echo "#############################################"
 echo "🌐 Starting WebFrontend"
 echo "URL: ${WIKI_PROTOCOL}://${WIKI_HOST}:${WIKI_PORT}${WIKI_BASE_PATH}"
+echo "Role: ${webRole}"
 
 echo "" > /tmp/healthcheck
 echo "php-fpm" >> /tmp/healthcheck # Process name is `php-fpm`, not `php-fpm8.5`
