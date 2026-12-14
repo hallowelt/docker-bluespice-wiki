@@ -78,7 +78,7 @@ server {
 	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/index.php/(.+)$ ###WIKI_BASE_PATH|/###w/$2.php?sfr=$1&title=$3 last;
 	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/(.*?).php/(.+)$ ###WIKI_BASE_PATH|/###w/$2.php/$3?sfr=$1 last;
 	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/(.*?).php ###WIKI_BASE_PATH|/###w/$2.php?sfr=$1 last;
-	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/###WIKI_ARTICLE_PATH|wiki###/(.+)$ ###WIKI_BASE_PATH|/###w/index.php?title=$2&sfr=$1 last;
+	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/###WIKI_ARTICLE_PATH|wiki###(?:/(.*))?$ ###WIKI_BASE_PATH|/###w/index.php?title=$2&sfr=$1 last;
 	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/(.+)$ ###WIKI_BASE_PATH|/###w/$2 last;
 	rewrite ^###WIKI_BASE_PATH|/###([^/]+)/?$ ###WIKI_BASE_PATH|/###w/index.php?sfr=$1 last;
 
