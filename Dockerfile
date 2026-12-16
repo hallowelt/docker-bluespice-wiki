@@ -34,6 +34,7 @@ RUN apk add \
 	bash \
 	ca-certificates \
 	clamav-clamdscan \
+	diffutils \
 	ghostscript \
 	imagemagick \
 	libc6-compat \
