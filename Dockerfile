@@ -116,14 +116,12 @@ COPY --chown=$USER:$GROUPNAME ./root-fs/app/maintenance /app/maintenance
 COPY --chown=$USER:$GROUPNAME ./root-fs/app/simplesamlphp/ /app/simplesamlphp
 COPY --chown=$USER:$GROUPNAME --from=builder --chmod=775 /build/parallel-runjobs-service /app/bin
 COPY ./root-fs/etc/php/8.x/fpm/php-fpm.conf /etc/php$VERSION
-COPY ./root-fs/etc/php/8.x/fpm/pool.d/www.conf /etc/php$VERSION/php-fpm.d/
 COPY ./root-fs/etc/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY ./root-fs/var/www/html /var/www/html
 
 ENV BASH_ENV=/app/.env
 
 RUN ln -sf /usr/sbin/php-fpm$VERSION /usr/bin/php-fpm \
-	&& sed -i "s#/etc/php[0-9]*/#/etc/php$VERSION/#" /etc/php$VERSION/php-fpm.conf \
 	&& mkdir /var/run/php \
 	&& ln -sf /usr/bin/php$VERSION /usr/bin/php \
 	&& ln -sf /usr/bin/php$VERSION /bin/php \

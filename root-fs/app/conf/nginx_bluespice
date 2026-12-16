@@ -1,6 +1,25 @@
 #Raise ServerLimits ERM#44157
-	fastcgi_read_timeout 600;
-    proxy_read_timeout 600;
+	proxy_read_timeout 600;
+
+# PHP-FPM pools, see README "Web roles" and `/app/conf/php-fpm-pool.conf.template`.
+# Every location passing to PHP sets `fastcgi_read_timeout` explicitly, using the same ENV var as
+# `request_terminate_timeout` of its pool.
+#  - main:  Everything not listed below (index.php, load.php, SAML, ...)
+#  - api:   api.php, rest.php, /.well-known/*
+#  - media: img_auth.php, nsfr_img_auth.php, thumb.php, thumb_handler.php, nsfr_thumb.php, dynamic_file.php
+#  - long:  Long running requests: WebDAV, synchronous PDF export
+upstream php_fpm_main {
+	server unix:/var/run/php/fpm-main.sock;
+}
+upstream php_fpm_api {
+	server unix:/var/run/php/fpm-api.sock;
+}
+upstream php_fpm_media {
+	server unix:/var/run/php/fpm-media.sock;
+}
+upstream php_fpm_long {
+	server unix:/var/run/php/fpm-long.sock;
+}
 
 server {
 	server_name _;
@@ -31,7 +50,8 @@ server {
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/rest.php;
 		fastcgi_param REQUEST_URI ###WIKI_BASE_PATH|/###w/rest.php/.well-known/$1;
 		fastcgi_param QUERY_STRING sfr=w&$args;
-		fastcgi_pass unix:/var/run/php/php-fpm.sock;
+		fastcgi_read_timeout ###FPM_API_TIMEOUT###;
+		fastcgi_pass php_fpm_api;
 	}
 
 	# Internal redirects of `error_page` to the maintenance and error pages must neither be rewritten to MediaWiki
@@ -116,7 +136,8 @@ server {
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param WEBDAV_TOKEN $webdav_token;
 		fastcgi_param QUERY_STRING sfr=w&$args;
-		fastcgi_pass unix:/var/run/php/php-fpm.sock;
+		fastcgi_read_timeout ###FPM_LONG_TIMEOUT###;
+		fastcgi_pass php_fpm_long;
 	}
 
 	# WebDAV: Farm instance with token, e.g. /<instance>/_webdav-0123abcd/Media/File.docx
@@ -126,7 +147,8 @@ server {
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param WEBDAV_TOKEN $webdav_token;
 		fastcgi_param QUERY_STRING sfr=$webdav_instance&$args;
-		fastcgi_pass unix:/var/run/php/php-fpm.sock;
+		fastcgi_read_timeout ###FPM_LONG_TIMEOUT###;
+		fastcgi_pass php_fpm_long;
 	}
 
 	# WebDAV: Root wiki without token (HTTP Basic Auth / session cookie)
@@ -135,7 +157,8 @@ server {
 		fastcgi_param SCRIPT_FILENAME $document_root###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param QUERY_STRING sfr=w&$args;
-		fastcgi_pass unix:/var/run/php/php-fpm.sock;
+		fastcgi_read_timeout ###FPM_LONG_TIMEOUT###;
+		fastcgi_pass php_fpm_long;
 	}
 
 	# WebDAV: Farm instance without token
@@ -144,23 +167,74 @@ server {
 		fastcgi_param SCRIPT_FILENAME $document_root###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param QUERY_STRING sfr=$webdav_instance&$args;
-		fastcgi_pass unix:/var/run/php/php-fpm.sock;
+		fastcgi_read_timeout ###FPM_LONG_TIMEOUT###;
+		fastcgi_pass php_fpm_long;
 	}
 
-	location ~ ^###WIKI_BASE_PATH|/###w/(api|dynamic_file|index|load|opensearch_desc|thumb_handler|thumb|nsfr_thumb)\.php$ {
+	location ~ ^###WIKI_BASE_PATH|/###w/(index|load|opensearch_desc)\.php$ {
 		include fastcgi.conf;
 		fastcgi_split_path_info ^(.+?\.php)(/.+)$;
 		fastcgi_param PATH_INFO $fastcgi_path_info;
 		fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
-		fastcgi_pass unix:/var/run/php/php-fpm.sock;
+		fastcgi_read_timeout ###FPM_MAIN_TIMEOUT###;
+		fastcgi_pass php_fpm_main;
 	}
 
-	location ~ ^(.*?)/(img_auth|nsfr_img_auth|rest|webdav)\.php(/.*?)$ {
+	location ~ ^###WIKI_BASE_PATH|/###w/api\.php$ {
 		include fastcgi.conf;
 		fastcgi_split_path_info ^(.+?\.php)(/.+)$;
 		fastcgi_param PATH_INFO $fastcgi_path_info;
 		fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
-		fastcgi_pass unix:/var/run/php/php-fpm.sock;
+		fastcgi_read_timeout ###FPM_API_TIMEOUT###;
+		fastcgi_pass php_fpm_api;
+	}
+
+	location ~ ^###WIKI_BASE_PATH|/###w/(dynamic_file|thumb_handler|thumb|nsfr_thumb)\.php$ {
+		include fastcgi.conf;
+		fastcgi_split_path_info ^(.+?\.php)(/.+)$;
+		fastcgi_param PATH_INFO $fastcgi_path_info;
+		fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
+		fastcgi_read_timeout ###FPM_MEDIA_TIMEOUT###;
+		fastcgi_pass php_fpm_media;
+	}
+
+	location ~ ^(.*?)/(img_auth|nsfr_img_auth)\.php(/.*?)$ {
+		include fastcgi.conf;
+		fastcgi_split_path_info ^(.+?\.php)(/.+)$;
+		fastcgi_param PATH_INFO $fastcgi_path_info;
+		fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
+		fastcgi_read_timeout ###FPM_MEDIA_TIMEOUT###;
+		fastcgi_pass php_fpm_media;
+	}
+
+	# Synchronous PDF export (Extension:PDFCreator, `GET /pdfcreator/export/{pageid}/{data}`).
+	# Remove this location once the PDF export runs in the background (task container).
+	# Must be placed before the `rest.php` location, the first matching regex location wins
+	location ~ ^(.*?)/rest\.php/pdfcreator/export/ {
+		include fastcgi.conf;
+		fastcgi_split_path_info ^(.+?\.php)(/.+)$;
+		fastcgi_param PATH_INFO $fastcgi_path_info;
+		fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
+		fastcgi_read_timeout ###FPM_LONG_TIMEOUT###;
+		fastcgi_pass php_fpm_long;
+	}
+
+	location ~ ^(.*?)/rest\.php(/.*?)$ {
+		include fastcgi.conf;
+		fastcgi_split_path_info ^(.+?\.php)(/.+)$;
+		fastcgi_param PATH_INFO $fastcgi_path_info;
+		fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
+		fastcgi_read_timeout ###FPM_API_TIMEOUT###;
+		fastcgi_pass php_fpm_api;
+	}
+
+	location ~ ^(.*?)/webdav\.php(/.*?)$ {
+		include fastcgi.conf;
+		fastcgi_split_path_info ^(.+?\.php)(/.+)$;
+		fastcgi_param PATH_INFO $fastcgi_path_info;
+		fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
+		fastcgi_read_timeout ###FPM_LONG_TIMEOUT###;
+		fastcgi_pass php_fpm_long;
 	}
 
 	location ~ ###WIKI_BASE_PATH|/###w/BUILDINFO {
@@ -180,7 +254,8 @@ server {
 			alias /app/simplesamlphp/public;
 				location ~^(?<prefix>###WIKI_BASE_PATH|/###_sp)(?<phpfile>.+?\.php)(?<pathinfo>/.*)?$ {
 					include fastcgi_params;
-					fastcgi_pass unix:/var/run/php/php-fpm.sock;
+					fastcgi_read_timeout ###FPM_MAIN_TIMEOUT###;
+					fastcgi_pass php_fpm_main;
 					fastcgi_param SCRIPT_FILENAME $document_root$phpfile;
 					fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###_sp$phpfile;
 					fastcgi_param PATH_INFO $pathinfo if_not_empty;

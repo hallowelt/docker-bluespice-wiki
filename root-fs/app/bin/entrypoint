@@ -37,4 +37,6 @@ fi
 
 substitutePlaceholders /app/bin/config/clamd.conf
 
-exec sh -c "$@"
+# `$*`: The command may be given as one string (`["start-task --all"]`) or as separate arguments
+# (`["start-web", "--api"]`). With `$@`, `sh -c` would only run the first argument and drop the others
+exec sh -c "$*"
