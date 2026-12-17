@@ -101,7 +101,7 @@ $GLOBALS['mwsgWireServiceWebsocketUrl'] = $GLOBALS[ 'wgServer' ] . ( trim( geten
 // `bluespice/statisticsdashboard` service configuration
 // For reading the metrics
 $GLOBALS['bsgStatisticsApiKey'] = trim( getenv( 'INTERNAL_STATISTICS_API_KEY' ) ?: '' );
-$GLOBALS['bsgStatisticsGrafanaDashboardBaseUrl'] = $GLOBALS['wgServer'] . ( trim( getenv( 'WIKI_BASE_PATH' ) ?: '/' ) )
+$GLOBALS['bsgStatisticsDashboardBaseUrl'] = $GLOBALS['wgServer'] . ( trim( getenv( 'WIKI_BASE_PATH' ) ?: '/' ) )
 	. '_statisticsdashboard/d-solo/BlueSpice/bluespice?orgId=1';
 
 // Extension:WikiRAG configuration
