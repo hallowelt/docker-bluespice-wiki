@@ -14,11 +14,6 @@ if [[ ! -f "${WIKI_ROBOTS_TXT_FILE:-}" ]]; then
 fi
 substitutePlaceholders /app/conf/nginx_bluespice
 
-if [[ "${WIKI_BASE_PATH:-/}" != "/" ]]; then
-	mkdir -p /app/bluespice${WIKI_BASE_PATH}
-	ln -sf /app/bluespice/w /app/bluespice${WIKI_BASE_PATH}w
-fi
-
 echo ""
 echo "#############################################"
 echo "🌐 Starting WebFrontend"

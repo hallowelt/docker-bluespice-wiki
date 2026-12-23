@@ -27,7 +27,7 @@ server {
 	location ~ ^/\.well-known/(.+)$ {
 		include fastcgi_params;
 		fastcgi_param PATH_INFO /.well-known/$1;
-		fastcgi_param SCRIPT_FILENAME $document_root###WIKI_BASE_PATH|/###w/rest.php;
+		fastcgi_param SCRIPT_FILENAME $document_root/w/rest.php;
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/rest.php;
 		fastcgi_param REQUEST_URI ###WIKI_BASE_PATH|/###w/rest.php/.well-known/$1;
 		fastcgi_param QUERY_STRING sfr=w&$args;
@@ -48,14 +48,23 @@ server {
 	# the location above: it falls through to the farm catch-all
 	#     rewrite ^/([^/]*)/(.+)$ .../w/$2 last;
 	# which mangles /.well-known/jwks.json into /w/jwks.json and dies with
-	# 403 in "location /w { deny all; }". Rewriting the URI to itself with
+	# 403 in "location / { deny all; }". Rewriting the URI to itself with
 	# "last" terminates the rewrite phase early, so location matching runs
 	# on the unchanged URI and picks the /.well-known/ location above.
 	rewrite ^(/\.well-known/.+)$ $1 last;
 
-	rewrite ^/favicon\.ico$ ###WIKI_BASE_PATH|/###w/skins/BlueSpiceDiscovery/resources/images/favicon.ico last;
-	rewrite ^###WIKI_BASE_PATH|/###robots\.txt$ ###WIKI_BASE_PATH|/###robots.txt last;
-	rewrite ^###WIKI_BASE_PATH|/###_sp/(.*)$ ###WIKI_BASE_PATH|/###_sp/$1 last;
+	rewrite ^/favicon\.ico$ /w/skins/BlueSpiceDiscovery/resources/images/favicon.ico last;
+
+	# `WIKI_BASE_PATH` is stripped here once, so all rewrites and locations below are independent of it. It is only
+	# required for values that are visible to PHP (`SCRIPT_NAME`, `REQUEST_URI`) or to the client (redirects).
+	# Requests outside of the base path are denied, except for `/` (redirect).
+	if ($uri !~ "^(###WIKI_BASE_PATH|/###|/$)") {
+		return 403;
+	}
+	rewrite ^###WIKI_BASE_PATH|/###(.*)$ /$1;
+
+	rewrite ^/robots\.txt$ /robots.txt last;
+	rewrite ^/_sp/(.*)$ /_sp/$1 last;
 	# WebDAV (extension "WebDAV", see extensions/WebDAV/docs/webserver.md). NOT a no-op, do not
 	# remove: Like for /.well-known/ above, rewriting the URI to itself with "last" ends the
 	# rewrite phase, so the farm catch-all rules below do not mangle the URI and the WebDAV
@@ -64,23 +73,23 @@ server {
 	#  - Token-in-BaseUri (MS Office): ###WIKI_BASE_PATH|/###[<instance>/]_webdav-<TOKEN>/Media/File.docx
 	#  - Token-less (Basic Auth, network drives): ###WIKI_BASE_PATH|/###[<instance>/]_webdav/...
 	# The leading underscore avoids collisions with the paths of farm instances (like `_sp`)
-	rewrite ^(###WIKI_BASE_PATH|/###(?:[^/]+/)?_webdav-[A-Za-z0-9]+(?:/.*)?)$ $1 last;
-	rewrite ^(###WIKI_BASE_PATH|/###(?:[^/]+/)?_webdav(?:/.*)?)$ $1 last;
-	rewrite ^###WIKI_BASE_PATH|/######WIKI_ARTICLE_PATH|wiki###/(.*?).php/(.+)$ ###WIKI_BASE_PATH|/###w/$1.php?sfr=w&title=$2 last;
+	rewrite ^(/(?:[^/]+/)?_webdav-[A-Za-z0-9]+(?:/.*)?)$ $1 last;
+	rewrite ^(/(?:[^/]+/)?_webdav(?:/.*)?)$ $1 last;
+	rewrite ^/###WIKI_ARTICLE_PATH|wiki###/(.*?).php/(.+)$ /w/$1.php?sfr=w&title=$2 last;
 	# "/wiki" and "/wiki/" (no title) => main page of the root wiki. Without this rule they
 	# would fall through to the instance catch-all below and end up with "sfr=wiki"
-	rewrite ^###WIKI_BASE_PATH|/######WIKI_ARTICLE_PATH|wiki###/?$ ###WIKI_BASE_PATH|/###w/index.php?sfr=w last;
-	rewrite ^###WIKI_BASE_PATH|/######WIKI_ARTICLE_PATH|wiki###/(.+)$ ###WIKI_BASE_PATH|/###w/index.php?title=$1&sfr=w last;
-	# "/w" and "/w/" are no valid entry points ("location /w" denies them with 403), so send
+	rewrite ^/###WIKI_ARTICLE_PATH|wiki###/?$ /w/index.php?sfr=w last;
+	rewrite ^/###WIKI_ARTICLE_PATH|wiki###/(.+)$ /w/index.php?title=$1&sfr=w last;
+	# "/w" and "/w/" are no valid entry points ("location /" denies them with 403), so send
 	# the client to the article path instead
-	rewrite ^###WIKI_BASE_PATH|/###w/?$ ###WIKI_BASE_PATH|/######WIKI_ARTICLE_PATH|wiki###/ permanent;
-	rewrite ^###WIKI_BASE_PATH|/###w/(.+)$ ###WIKI_BASE_PATH|/###w/$1?sfr=w last;
-	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/index.php/(.+)$ ###WIKI_BASE_PATH|/###w/$2.php?sfr=$1&title=$3 last;
-	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/(.*?).php/(.+)$ ###WIKI_BASE_PATH|/###w/$2.php/$3?sfr=$1 last;
-	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/(.*?).php ###WIKI_BASE_PATH|/###w/$2.php?sfr=$1 last;
-	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/###WIKI_ARTICLE_PATH|wiki###(?:/(.*))?$ ###WIKI_BASE_PATH|/###w/index.php?title=$2&sfr=$1 last;
-	rewrite ^###WIKI_BASE_PATH|/###([^/]*)/(.+)$ ###WIKI_BASE_PATH|/###w/$2 last;
-	rewrite ^###WIKI_BASE_PATH|/###([^/]+)/?$ ###WIKI_BASE_PATH|/###w/index.php?sfr=$1 last;
+	rewrite ^/w/?$ ###WIKI_BASE_PATH|/######WIKI_ARTICLE_PATH|wiki###/ permanent;
+	rewrite ^/w/(.+)$ /w/$1?sfr=w last;
+	rewrite ^/([^/]*)/index.php/(.+)$ /w/$2.php?sfr=$1&title=$3 last;
+	rewrite ^/([^/]*)/(.*?).php/(.+)$ /w/$2.php/$3?sfr=$1 last;
+	rewrite ^/([^/]*)/(.*?).php /w/$2.php?sfr=$1 last;
+	rewrite ^/([^/]*)/###WIKI_ARTICLE_PATH|wiki###(?:/(.*))?$ /w/index.php?title=$2&sfr=$1 last;
+	rewrite ^/([^/]*)/(.+)$ /w/$2 last;
+	rewrite ^/([^/]+)/?$ /w/index.php?sfr=$1 last;
 
 	error_page 503 /maintenance.html;
 	location = /maintenance.html {
@@ -103,16 +112,17 @@ server {
 		add_header Expires "0" always;
 	}
 
-	location /w {
+	# Deny by default: Only the locations defined explicitly are served
+	location / {
 		deny all;
 	}
 
 	# WebDAV: Root wiki with token, e.g. /_webdav-0123abcd/Media/File.docx
 	# The token is passed as WEBDAV_TOKEN; the webdav.php entrypoint uses
 	# "/_webdav-<TOKEN>/" as SabreDAV BaseUri, so MS Office keeps the token in all requests
-	location ~ ^###WIKI_BASE_PATH|/###_webdav-(?<webdav_token>[A-Za-z0-9]+)(?:/.*)?$ {
+	location ~ ^/_webdav-(?<webdav_token>[A-Za-z0-9]+)(?:/.*)?$ {
 		include fastcgi.conf;
-		fastcgi_param SCRIPT_FILENAME $document_root###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
+		fastcgi_param SCRIPT_FILENAME $document_root/w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param WEBDAV_TOKEN $webdav_token;
 		fastcgi_param QUERY_STRING sfr=w&$args;
@@ -120,9 +130,9 @@ server {
 	}
 
 	# WebDAV: Farm instance with token, e.g. /<instance>/_webdav-0123abcd/Media/File.docx
-	location ~ ^###WIKI_BASE_PATH|/###(?<webdav_instance>[^/]+)/_webdav-(?<webdav_token>[A-Za-z0-9]+)(?:/.*)?$ {
+	location ~ ^/(?<webdav_instance>[^/]+)/_webdav-(?<webdav_token>[A-Za-z0-9]+)(?:/.*)?$ {
 		include fastcgi.conf;
-		fastcgi_param SCRIPT_FILENAME $document_root###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
+		fastcgi_param SCRIPT_FILENAME $document_root/w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param WEBDAV_TOKEN $webdav_token;
 		fastcgi_param QUERY_STRING sfr=$webdav_instance&$args;
@@ -130,55 +140,57 @@ server {
 	}
 
 	# WebDAV: Root wiki without token (HTTP Basic Auth / session cookie)
-	location ~ ^###WIKI_BASE_PATH|/###_webdav(?:/.*)?$ {
+	location ~ ^/_webdav(?:/.*)?$ {
 		include fastcgi.conf;
-		fastcgi_param SCRIPT_FILENAME $document_root###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
+		fastcgi_param SCRIPT_FILENAME $document_root/w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param QUERY_STRING sfr=w&$args;
 		fastcgi_pass unix:/var/run/php/php-fpm.sock;
 	}
 
 	# WebDAV: Farm instance without token
-	location ~ ^###WIKI_BASE_PATH|/###(?<webdav_instance>[^/]+)/_webdav(?:/.*)?$ {
+	location ~ ^/(?<webdav_instance>[^/]+)/_webdav(?:/.*)?$ {
 		include fastcgi.conf;
-		fastcgi_param SCRIPT_FILENAME $document_root###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
+		fastcgi_param SCRIPT_FILENAME $document_root/w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###w/extensions/WebDAV/entrypoints/webdav.php;
 		fastcgi_param QUERY_STRING sfr=$webdav_instance&$args;
 		fastcgi_pass unix:/var/run/php/php-fpm.sock;
 	}
 
-	location ~ ^###WIKI_BASE_PATH|/###w/(api|dynamic_file|index|load|opensearch_desc|thumb_handler|thumb|nsfr_thumb)\.php$ {
+	location ~ ^/(?<mw_script>w/(api|dynamic_file|index|load|opensearch_desc|thumb_handler|thumb|nsfr_thumb)\.php)$ {
 		include fastcgi.conf;
 		fastcgi_split_path_info ^(.+?\.php)(/.+)$;
 		fastcgi_param PATH_INFO $fastcgi_path_info;
-		fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
+		fastcgi_param SCRIPT_FILENAME $document_root/$mw_script;
+		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###$mw_script;
 		fastcgi_pass unix:/var/run/php/php-fpm.sock;
 	}
 
-	location ~ ^(.*?)/(img_auth|nsfr_img_auth|rest|webdav)\.php(/.*?)$ {
+	location ~ ^/(?<mw_script>(.*?/)?(img_auth|nsfr_img_auth|rest|webdav)\.php)(/.*?)$ {
 		include fastcgi.conf;
 		fastcgi_split_path_info ^(.+?\.php)(/.+)$;
 		fastcgi_param PATH_INFO $fastcgi_path_info;
-		fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
+		fastcgi_param SCRIPT_FILENAME $document_root/$mw_script;
+		fastcgi_param SCRIPT_NAME ###WIKI_BASE_PATH|/###$mw_script;
 		fastcgi_pass unix:/var/run/php/php-fpm.sock;
 	}
 
-	location ~ ###WIKI_BASE_PATH|/###w/BUILDINFO {
+	location ~ /w/BUILDINFO {
 		allow all;
 	}
 
-	location ~ ^###WIKI_BASE_PATH|/###w/skins/BlueSpiceDiscovery/resources/images/favicon\.ico$ {
+	location ~ ^/w/skins/BlueSpiceDiscovery/resources/images/favicon\.ico$ {
 		allow all;
 	}
 
-	location ^~ ###WIKI_BASE_PATH|/###robots.txt {
+	location ^~ /robots.txt {
 		# `WIKI_ROBOTS_TXT_FILE`, or the default of the image, see `start-web`
 		alias ###WIKI_ROBOTS_TXT_FILE###;
 	}
 
-	location ^~ ###WIKI_BASE_PATH|/###_sp {
+	location ^~ /_sp {
 			alias /app/simplesamlphp/public;
-				location ~^(?<prefix>###WIKI_BASE_PATH|/###_sp)(?<phpfile>.+?\.php)(?<pathinfo>/.*)?$ {
+				location ~^(?<prefix>/_sp)(?<phpfile>.+?\.php)(?<pathinfo>/.*)?$ {
 					include fastcgi_params;
 					fastcgi_pass unix:/var/run/php/php-fpm.sock;
 					fastcgi_param SCRIPT_FILENAME $document_root$phpfile;
@@ -188,12 +200,12 @@ server {
 			break;
 		}
 
-	location ~ ^###WIKI_BASE_PATH|/###w/resources/(assets|lib|src) {
+	location ~ ^/w/resources/(assets|lib|src) {
 		add_header Cache-Control "public";
 		expires 7d;
 	}
 
-	location ~ ^###WIKI_BASE_PATH|/###w/(skins|extensions)/.+\.(css|js|gif|jpg|jpeg|png|svg|woff|woff2|ttf)$ {
+	location ~ ^/w/(skins|extensions)/.+\.(css|js|gif|jpg|jpeg|png|svg|woff|woff2|ttf)$ {
 		add_header Cache-Control "public";
 		expires 7d;
 	}
