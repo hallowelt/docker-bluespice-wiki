@@ -158,6 +158,9 @@ The state of the updates (version of the last update, one-off scripts that alrea
 | `FILESTORE_PROTOCOL`       | `http`             | Protocol of a `bluespice/filestore` compatible service   | Yes      |
 | `FILESTORE_REGION`         | `eu-north-1`        | AWS region for `bluespice/filestore` compatible service  | Yes      |
 | `FILESTORE_TOKEN`          | `''`               | Security token for `bluespice/filestore` compatible service | Yes   |
+| `FPM_<POOL>_MAX_CHILDREN`    | see "Web roles" | `pm.max_children` of PHP-FPM pool `<POOL>` (`MAIN`, `API`, `MEDIA`, `LONG`) | Yes |
+| `FPM_<POOL>_PM`              | see "Web roles" | `pm` of PHP-FPM pool `<POOL>`: `dynamic`, `ondemand` or `static` | Yes |
+| `FPM_<POOL>_TIMEOUT`         | see "Web roles" | Timeout in seconds of PHP-FPM pool `<POOL>` (`request_terminate_timeout` and nginx `fastcgi_read_timeout`) | Yes |
 | `INTERNAL_CHAT_TOKEN`        | `null`         | Internal service token for `bluespice/chat`              | No, if `CHAT_HOST` is set |
 | `INTERNAL_CHAT_WIKI_API_KEY` | `null`     | Service token (`ApiKey`) of `bluespice/chat` for the wiki APIs | No, if `CHAT_HOST` is set |
 | `INTERNAL_SIMPLESAMLPHP_SESSION_API_TOKEN`| `null`         | Token for SAML session API endpoint. Auto-generated during installation | No      |
@@ -233,6 +236,49 @@ The state of the updates (version of the last update, one-off scripts that alrea
 ***) For a farm with non-default `WIKI_ARTICLE_PATH`, set `FAMR_DEFAULT_INSTANCE` as well, e.g `w` the root farm instance.
 
 ****) Functions requiring `bluespice/chat` can be disabled by setting `-` as `CHAT_HOST`.
+
+## Web roles
+
+For large setups, the web container can be run as several deployments with different roles, e.g.
+`wiki-web-main`, `wiki-web-api` and `wiki-web-media`. All roles use the same image, the role is set by the command:
+`start-web [--all|--main|--api|--media]`. Without a role, `start-web` runs as `--all`.
+
+Each web container runs four PHP-FPM pools. nginx passes the requests to the pools based on the entry point:
+
+| Pool    | Entry points                                                                         |
+|---------|--------------------------------------------------------------------------------------|
+| `main`  | Everything not listed below, e.g. `index.php`, `load.php`, `opensearch_desc.php`, SAML (`/_sp`) |
+| `api`   | `api.php`, `rest.php` (incl. Parsoid/VisualEditor), `/.well-known/*`                 |
+| `media` | `img_auth.php`, `nsfr_img_auth.php`, `thumb.php`, `thumb_handler.php`, `nsfr_thumb.php`, `dynamic_file.php` |
+| `long`  | Long running requests: WebDAV (`/_webdav*`, `webdav.php`), synchronous PDF export (`rest.php/pdfcreator/export/*`) |
+
+The role defines which pools get the workers. As every role runs all pools and the same nginx config, a request
+routed to the "wrong" role still works, it is just served by a small pool. The defaults (`pm`/`max_children`/timeout in seconds):
+
+| Role            | `main`            | `api`             | `media`           | `long`            |
+|-----------------|-------------------|-------------------|-------------------|-------------------|
+| `--all` (default) | `dynamic`/48/300  | `dynamic`/32/300  | `dynamic`/32/600  | `ondemand`/16/600 |
+| `--main`        | `dynamic`/96/300  | `ondemand`/4/300  | `ondemand`/4/600  | `ondemand`/16/600 |
+| `--api`         | `ondemand`/4/300  | `dynamic`/96/300  | `ondemand`/4/600  | `ondemand`/16/600 |
+| `--media`       | `ondemand`/4/300  | `ondemand`/4/300  | `dynamic`/96/600  | `ondemand`/16/600 |
+
+Each value can be overridden with `FPM_<POOL>_PM`, `FPM_<POOL>_MAX_CHILDREN` and `FPM_<POOL>_TIMEOUT`, e.g.
+`FPM_MAIN_MAX_CHILDREN=64`. With `pm = dynamic`, `max_children` must be at least 4. Size `max_children` based on the
+memory limit of the container (`memory_limit` is `512M`). nginx buffers the responses of PHP-FPM, so a worker is
+free as soon as it has handed over the response. Only responses larger than `fastcgi_max_temp_file_size` (`64m`,
+e.g. big files via `img_auth.php`) keep their PHP worker busy until the client has received the rest. Therefore
+`media` has a longer timeout, also for rendering thumbnails of large files.
+The `long` pool exists in every role, as the synchronous PDF export is served by `rest.php` (`api` role) and WebDAV
+by the `main` role.
+
+The ingress / reverse proxy routes by the original URL. `<instance>` is the farm instance (`w` for the root wiki),
+`WIKI_BASE_PATH` must be prepended:
+
+| Route to         | Path (regex)                                                                    |
+|------------------|---------------------------------------------------------------------------------|
+| `wiki-web-api`   | `^/[^/]+/(api\|rest)\.php`, `^/\.well-known/`                                     |
+| `wiki-web-media` | `^/[^/]+/(nsfr_)?img_auth\.php`, `^/[^/]+/(thumb\|thumb_handler\|nsfr_thumb\|dynamic_file)\.php` |
+| `wiki-web-main`  | Everything else                                                                 |
 
 ## Directories and Volumes
 
