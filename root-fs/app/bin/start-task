@@ -16,18 +16,61 @@ source /app/bin/init-php-error-reporting
 echo ""
 echo "#############################################"
 
-if [[ ($1 == "--runAll") ]]; then
-	echo "🏇 Starting TaskRunner"
+# Modes, see README "Task modes". Updates are run by `start-updater`, which must have finished before
+# - `--all` (alias `--runAll`): Job runner and process runner. For setups with a single task container
+# - `--jobrunner`: Only the job runner. Can be scaled horizontally with the Redis/Valkey job queue
+# - `--processrunner`: Only the process runner. Can be scaled horizontally with the Redis/Valkey process queue
+# - `--runJobs`, `--runProcessRunner`: Deprecated aliases of `--jobrunner`, `--processrunner`
+runJobRunner=false
+runProcessRunner=false
+case "${1:-}" in
+	--all|--runAll)
+		echo "🏇 Starting TaskRunner"
+		runJobRunner=true
+		runProcessRunner=true
+		;;
+	--jobrunner|--runJobs)
+		echo "🏇 Starting TaskRunner (job runner only)"
+		runJobRunner=true
+		;;
+	--processrunner|--runProcessRunner)
+		echo "🏇 Starting TaskRunner (process runner only)"
+		runProcessRunner=true
+		;;
+	*)
+		echo "ERROR: Unknown mode '${1:-}', use one of --all, --jobrunner, --processrunner" >&2
+		exit 1
+		;;
+esac
+case "${1}" in
+	--runJobs)
+		echo "⚠️  WARNING: '--runJobs' is deprecated, use '--jobrunner'" >&2
+		;;
+	--runProcessRunner)
+		echo "⚠️  WARNING: '--runProcessRunner' is deprecated, use '--processrunner'" >&2
+		;;
+esac
+
+# Running more than one job runner / process runner is only safe with a Redis/Valkey queue. Otherwise they
+# process the same farm instances / may execute the same process.
+# Job queue: Same condition as `Farm.SharedJobQueue.pre.php`, see above
+if [[ "$runJobRunner" == "true" && "${PARALLEL_RUNJOBS_SERVICE_QUEUE}" != "redis" ]]; then
+	echo "ℹ️  Job runner uses the database job queue: Run only one job runner per stack" >&2
+fi
+# Process queue: Same condition as `Farm.Base.post.php` (`$cacheUsed` of `Common.Cache.pre.php`)
+if [[ "$runProcessRunner" == "true" ]] && ! [[ "${INTERNAL_ENABLE_FARM:-}" == "true" \
+	&& "${CACHE_HOST:-}" != "-" && "${CACHE_TYPE:-memcached}" =~ ^(redis|valkey)$ ]]; then
+	echo "ℹ️  Process runner uses the database process queue: Run only one process runner per stack, see" \
+		"https://github.com/hallowelt/mwstake-mediawiki-component-processmanager/issues/23" >&2
 fi
 
 echo "" > /tmp/healthcheck
-# Updates are run by `start-updater`, which must have finished before
-if [[ ($1 == "--runJobs" ) || ( "$1" == "--runAll" ) ]]; then
+if [[ "$runJobRunner" == "true" ]]; then
 	echo "Starting runJobs"
 	echo "parallel-runJobsService" >> /tmp/healthcheck
 	/app/bin/parallel-runJobsService > /proc/1/fd/1 2>&1 &
 fi
-if [[ ( $1 == "--runProcessRunner" ) || ( "$1" == "--runAll" ) ]]; then
+if [[ "$runProcessRunner" == "true" ]]; then
 	echo "Starting ProcessRunner"
 	echo "parallel-processRunner" >> /tmp/healthcheck
 	/app/bin/parallel-processRunner > /proc/1/fd/1 2>&1 &
@@ -36,4 +79,3 @@ fi
 echo "ready" > /tmp/state
 
 sleep inf
-
