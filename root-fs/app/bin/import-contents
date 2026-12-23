@@ -2,6 +2,7 @@
 
 # Imports pages and files from a content directory, e.g. at installation time
 # (see `run-installation.d/055-import-contents`). In a farm, it also creates wikis (farm instances).
+# For Composer packages, `wikis/w` and legacy `wikis/wiki` target the main wiki.
 # For the layout of the content directory see README.md, "Custom content import".
 #
 # Usage: import-contents <sourceDir>
@@ -136,15 +137,29 @@ echo "Importing content from $sourceDir into the main wiki"
 importDirectory "$sourceDir" || failed+=( "main wiki (import)" )
 
 if [ -d "$sourceDir/wikis" ]; then
-	if [ "${INTERNAL_ENABLE_FARM:-false}" != "true" ]; then
-		echo "⚠️ $sourceDir/wikis is ignored, as this is not a wiki farm"
-	else
-		for wikiDir in "$sourceDir"/wikis/*/; do
-			if [ -d "$wikiDir" ]; then
-				provisionWiki "${wikiDir%/}"
-			fi
-		done
-	fi
+	for wikiDir in "$sourceDir"/wikis/*/; do
+		if [ ! -d "$wikiDir" ]; then
+			continue
+		fi
+
+		wikiDir="${wikiDir%/}"
+		wikiName=$(basename "$wikiDir")
+		if [[ "$wikiName" == "w" || "$wikiName" == "wiki" ]]; then
+			echo ""
+			echo "---------------------------------------------"
+			echo "Importing root wiki '$wikiName' into the main instance"
+			importDirectory "$wikiDir" || failed+=( "main wiki (import)" )
+			continue
+		fi
+
+		if [ "${INTERNAL_ENABLE_FARM:-false}" != "true" ]; then
+			echo "❌ Cannot import farm wiki '$wikiName': wiki farm is not enabled"
+			failed+=( "$wikiName (farm disabled)" )
+			continue
+		fi
+
+		provisionWiki "$wikiDir"
+	done
 fi
 
 if [ ${#failed[@]} -gt 0 ]; then
